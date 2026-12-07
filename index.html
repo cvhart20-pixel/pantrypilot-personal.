@@ -48,7 +48,7 @@
     <section id="customizeCard" class="card p-4 sm:p-5 hidden">
       <div class="flex justify-between items-center gap-3 mb-4">
         <div>
-          <h3 class="font-black text-xl">Customize PantryPilot</h3>
+          <h3 class="font-black text-xl">Customize Pantrivana</h3>
           <p class="text-sm text-slate-500 mt-1">Use a family name, person, household, organization, or location.</p>
         </div>
         <button id="closeCustomize" type="button" class="min-h-11 px-3 rounded-lg border border-slate-300">Close</button>
@@ -64,7 +64,7 @@
 
     <section id="locationsCard" class="card p-4 sm:p-5 hidden">
       <div class="flex justify-between items-center gap-3 mb-4">
-        <div><h3 class="font-black text-xl">Pantry & Storage Locations</h3><p class="text-sm text-slate-500 mt-1">Create the places where food is stored.</p></div>
+        <div><h3 class="font-black text-xl">Pantry & Storage Locations</h3><p class="text-sm text-slate-500 mt-1">Create locations for groceries, pet food and household supplies.</p></div>
         <button id="closeLocations" type="button" class="min-h-11 px-3 rounded-lg border border-slate-300">Close</button>
       </div>
       <form id="locationForm" class="flex flex-col sm:flex-row gap-3">
@@ -141,7 +141,7 @@
       <div class="flex flex-col lg:flex-row lg:items-center gap-3 justify-between">
         <div class="flex-1">
           <label class="sr-only" for="search">Search inventory</label>
-          <input id="search" class="w-full min-h-11 border border-slate-300 rounded-xl px-3 text-base" placeholder="Search food or location…">
+          <input id="search" class="w-full min-h-11 border border-slate-300 rounded-xl px-3 text-base" placeholder="Search products or locations…">
         </div>
         <div class="flex flex-wrap gap-2">
           <select id="locationFilter" class="min-h-11 border border-slate-300 rounded-xl px-3 text-base"><option value="all">All pantries</option></select>
@@ -168,7 +168,7 @@
           <button id="notifyBtn" type="button" class="min-h-11 px-3 rounded-lg border border-slate-300 bg-white text-sm font-bold">Enable Alerts</button>
         </div>
       </div>
-      <div id="notifyMsg" class="text-xs text-slate-500 mt-2" aria-live="polite">Browser alerts can remind you when you open PantryPilot. Background push reminders will come with the future cloud/PWA version.</div>
+      <div id="notifyMsg" class="text-xs text-slate-500 mt-2" aria-live="polite">Browser alerts can remind you when you open Pantrivana. Background push reminders will come with the future cloud/PWA version.</div>
       <div id="alertList" class="mt-4 space-y-2"></div>
     </section>
 
@@ -204,7 +204,7 @@
     const today=()=>{const d=new Date(); return new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));};
     const parseDate=s=>{const [y,m,d]=s.split('-').map(Number); return new Date(Date.UTC(y,m-1,d));};
     const fmt=s=>parseDate(s).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric',timeZone:'UTC'});
-    let locations=['Kitchen Pantry','Garage Pantry','Backup Pantry','Refrigerator','Freezer'];
+    let locations=['Kitchen Pantry','Garage Pantry','Backup Pantry','Refrigerator','Freezer','Pet Food & Supplies','Household Supplies'];
     let shopping=[];
     let dismissedLowStock=new Set();
     const dismissedKey='pantrypilot-lowstock-saved-later-v1';
@@ -238,7 +238,7 @@
     async function deleteItem(id){return runCloud(async c=>{if(!cloudReady)throw Error('Load cloud inventory first');const x=items.find(v=>v.id===id);if(!x?.cloudId)throw Error('Item is not synced');const r=await c.from('pantry_items').delete().eq('household_id',household).eq('id',x.cloudId).select('id').single();if(r.error)throw r.error;items=items.filter(v=>v.id!==id);dismissedLowStock.delete(id);render();cloudMessage('Removed from cloud.');});}
     async function recover(file){if(!file)return;let data;try{data=JSON.parse(await file.text());if(!Array.isArray(data.items)||!data.items.every(x=>typeof x.name==='string'&&typeof x.location==='string'&&Number.isInteger(x.qty)&&x.qty>0&&Number.isInteger(x.lowAt)&&x.lowAt>=0&&/^\d{4}-\d{2}-\d{2}$/.test(x.expiration)))throw Error('Invalid backup');}catch(e){alert(e.message);return;}
       await runCloud(async c=>{const rows=await fetchRows(c);const used=new Set();const missing=[];const conflicts=[];for(const x of data.items){const exact=rows.find(r=>!used.has(r.id)&&signature(r)===signature(x));if(exact){used.add(exact.id);continue;}if(rows.some(r=>r.id===x.cloudId||(r.location===x.location&&((x.barcode&&r.barcode===x.barcode)||r.name.toLowerCase()===x.name.toLowerCase())))){conflicts.push(x.name);continue;}missing.push(x);}if(!confirm('Backup: '+data.items.length+' records. Add '+missing.length+' missing records? '+conflicts.length+' possible conflicts will be skipped. No cloud records will be deleted or overwritten.'+(conflicts.length?'\nSkipped: '+conflicts.join(', '):'')))return;if(missing.length){const r=await c.from('pantry_items').insert(missing.map(x=>({...fields(x),household_id:household,created_by:cloudUser}))).select('id');if(r.error)throw r.error;if(r.data.length!==missing.length)throw Error('Unexpected insert count; refresh before retrying');}applyRows(await fetchRows(c));cloudMessage('Recovery complete. '+missing.length+' added; '+conflicts.length+' conflicts skipped.');});}
-    function loadLocal(){try{const raw=localStorage.getItem(storageKey);if(!raw)return;const data=JSON.parse(raw);if(Array.isArray(data.items))items=data.items;if(Array.isArray(data.locations)&&data.locations.length)locations=data.locations;if(Array.isArray(data.shopping))shopping=data.shopping;if(data.learnedProducts&&typeof data.learnedProducts==='object')learnedProducts=data.learnedProducts;if(data.appTitle&&!/PantryPilot Personal/.test(data.appTitle))$('#appTitle').textContent=String(data.appTitle).slice(0,80);}catch(e){}}
+    function loadLocal(){try{const raw=localStorage.getItem(storageKey);if(!raw)return;const data=JSON.parse(raw);if(Array.isArray(data.items))items=data.items;if(Array.isArray(data.locations)&&data.locations.length)locations=[...new Set([...data.locations,'Pet Food & Supplies','Household Supplies'])];if(Array.isArray(data.shopping))shopping=data.shopping;if(data.learnedProducts&&typeof data.learnedProducts==='object')learnedProducts=data.learnedProducts;if(data.appTitle&&!/PantryPilot Personal/.test(data.appTitle))$('#appTitle').textContent=String(data.appTitle).slice(0,80);}catch(e){}}
     const status=x=>{const days=Math.ceil((parseDate(x.expiration)-today())/86400000); if(days<0)return ['expired','Expired',days]; if(days<=30)return ['soon','Use soon',days]; return ['good','Good',days];};
     function render(){
       const q=$('#search').value.trim().toLowerCase(), lf=$('#locationFilter').value, sf=$('#statusFilter').value;
@@ -293,7 +293,7 @@
     }
     function escapeHtml(v){return String(v).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));}
     let editingId=null;
-    function resetItemForm(){editingId=null;$('#itemForm').reset();$('#quantity').value='1';$('#lowAt').value='1';$('#formTitle').textContent='Add Pantry Item';$('#saveItemBtn').textContent='Save Item';$('#cancelEditBtn').classList.add('hidden');$('#formMsg').textContent='';}
+    function resetItemForm(){lookupRun++;editingId=null;$('#itemForm').reset();$('#quantity').value='1';$('#lowAt').value='1';$('#formTitle').textContent='Add Pantry Item';$('#saveItemBtn').textContent='Save Item';$('#cancelEditBtn').classList.add('hidden');$('#formMsg').textContent='';}
     function renderSavedLater(){
       const saved=[...dismissedLowStock].map(id=>items.find(x=>x.id===id)).filter(Boolean);
       $('#savedLaterCount').textContent=saved.length?`${saved.length} saved`:'';
@@ -311,7 +311,7 @@
           </div>
         </div>`).join(''):'<p class="text-sm text-slate-500">Nothing saved for later.</p>';
     }
-    function editItem(id){const x=items.find(v=>v.id===id);if(!x)return;editingId=id;$('#formTitle').textContent='Edit Pantry Item';$('#saveItemBtn').textContent='Update Item';$('#cancelEditBtn').classList.remove('hidden');$('#itemName').value=x.name;$('#barcode').value=x.barcode||'';$('#location').value=x.location;$('#quantity').value=x.qty;$('#expiration').value=x.expiration;$('#lowAt').value=x.lowAt;$('#notes').value=x.notes||'';$('#formCard').classList.remove('hidden');$('#itemName').focus();}
+    function editItem(id){lookupRun++;const x=items.find(v=>v.id===id);if(!x)return;editingId=id;$('#formTitle').textContent='Edit Pantry Item';$('#saveItemBtn').textContent='Update Item';$('#cancelEditBtn').classList.remove('hidden');$('#itemName').value=x.name;$('#barcode').value=x.barcode||'';$('#location').value=x.location;$('#quantity').value=x.qty;$('#expiration').value=x.expiration;$('#lowAt').value=x.lowAt;$('#notes').value=x.notes||'';$('#formCard').classList.remove('hidden');$('#itemName').focus();}
     function downloadBackup(){const data={version:1,appTitle:$('#appTitle').textContent,ownerLine:$('#ownerLine').textContent,locations,shopping,items};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='PantryTrack-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),0);}
     function restoreBackup(file){if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(String(reader.result||''));if(!Array.isArray(data.items)||!Array.isArray(data.locations))throw new Error('Invalid');items=data.items;locations=data.locations;shopping=Array.isArray(data.shopping)?data.shopping:[];if(data.appTitle&&!/PantryPilot Personal/.test(data.appTitle))$('#appTitle').textContent=String(data.appTitle).slice(0,80);resetItemForm();render();}catch(e){alert('That file is not a valid PantryTrack backup.');}};reader.readAsText(file);}
     let scannerStream=null,scannerTimer=null,barcodeDetector=null,zxingControls=null,scanCandidate='',scanCandidateCount=0,pendingScan='',scannerRun=0;
@@ -329,13 +329,17 @@
       for(let i=body.length-1,pos=1;i>=0;i--,pos++)sum+=Number(body[i])*(pos%2===1?3:1);
       return (10-(sum%10))%10===expected;
     }
+    let lookupRun=0;
     async function lookupProduct(code){
+      const run=++lookupRun;
       const barcode=normalizeBarcode(code);
       if(!validBarcode(barcode))return;
+      const existing=items.find(x=>normalizeBarcode(x.barcode)===barcode);
+      if(existing){$('#itemName').value=existing.name;$('#formMsg').textContent='Product recognized from your cloud inventory.';return;}
       if(learnedProducts[barcode]){
         $('#itemName').value=learnedProducts[barcode];
         $('#formMsg').className='text-sm mt-3 text-green-700';
-        $('#formMsg').textContent='Product recognized from your PantryPilot history.';
+        $('#formMsg').textContent='Product recognized from your Pantrivana history.';
         return;
       }
       $('#formMsg').className='text-sm mt-3 text-slate-600';
@@ -348,11 +352,12 @@
         for(const candidate of [...new Set(candidates)]){
           const urls=[
             'https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(candidate)+'.json?fields=product_name,brands',
-            'https://world.openfoodfacts.org/api/v0/product/'+encodeURIComponent(candidate)+'.json'
+            'https://world.openpetfoodfacts.org/api/v2/product/'+encodeURIComponent(candidate)+'.json?fields=product_name,brands',
+            'https://world.openproductsfacts.org/api/v2/product/'+encodeURIComponent(candidate)+'.json?fields=product_name,brands'
           ];
           for(const url of urls){
             try{
-              const response=await fetch(url,{headers:{'Accept':'application/json'}});
+              const response=await fetch(url,{headers:{'Accept':'application/json'},signal:AbortSignal.timeout(4500)});
               if(!response.ok)continue;
               const data=await response.json();
               const product=data&&data.product?data.product:null;
@@ -363,6 +368,7 @@
           }
           if(found)break;
         }
+        if(run!==lookupRun||normalizeBarcode($('#barcode').value)!==barcode)return;
         if(found){
           $('#itemName').value=found;
           learnedProducts[barcode]=found;
@@ -371,12 +377,13 @@
           $('#formMsg').textContent='Product found. Check the name, then add expiration and location.';
         }else{
           $('#formMsg').className='text-sm mt-3 text-amber-700';
-          $('#formMsg').textContent='No online match found. Enter the item name once and PantryPilot will remember it for this barcode next time.';
+          $('#formMsg').textContent='No online match found. Enter the item name once and Pantrivana will remember it for this barcode next time.';
           $('#itemName').focus();
         }
       }catch(e){
+        if(run!==lookupRun)return;
         $('#formMsg').className='text-sm mt-3 text-amber-700';
-        $('#formMsg').textContent='Product lookup is unavailable. Enter the item name once and PantryPilot will remember it for this barcode.';
+        $('#formMsg').textContent='Product lookup is unavailable. Enter the item name once and Pantrivana will remember it for this barcode.';
       }
     }
     function confirmScan(value,onConfirmed){
@@ -447,7 +454,7 @@
     function stopScanner(){stopCameraOnly();pendingScan='';$('#scanReview').classList.add('hidden');$('#scannerPanel').classList.add('hidden');}
     $('#customizeBtn').addEventListener('click',()=>{$('#customizeCard').classList.remove('hidden');$('#displayName').focus();});
     $('#closeCustomize').addEventListener('click',()=>$('#customizeCard').classList.add('hidden'));
-    $('#customizeForm').addEventListener('submit',e=>{e.preventDefault();const name=$('#displayName').value.trim();if(!name){$('#customizeMsg').textContent='Enter a family, person, household, organization, or pantry name.';return;}$('#appTitle').textContent=name+' PantryPilot';$('#ownerLine').textContent='Inventory for '+name+' — know what you have, where it is, and what needs to be used first.';$('#customizeMsg').textContent='Name updated.';$('#customizeCard').classList.add('hidden');});
+    $('#customizeForm').addEventListener('submit',e=>{e.preventDefault();const name=$('#displayName').value.trim();if(!name){$('#customizeMsg').textContent='Enter a family, person, household, organization, or pantry name.';return;}$('#appTitle').textContent=name+' Pantrivana';$('#ownerLine').textContent='Inventory for '+name+' — know what you have, where it is, and what needs to be used first.';$('#customizeMsg').textContent='Name updated.';$('#customizeCard').classList.add('hidden');});
     $('#locationsBtn').addEventListener('click',()=>{$('#locationsCard').classList.remove('hidden');$('#newLocation').focus();});
     $('#closeLocations').addEventListener('click',()=>$('#locationsCard').classList.add('hidden'));
     $('#locationForm').addEventListener('submit',e=>{e.preventDefault();const name=$('#newLocation').value.trim();if(!name)return;if(locations.some(x=>x.toLowerCase()===name.toLowerCase())){$('#locationMsg').textContent='That location already exists.';return;}locations.push(name);$('#newLocation').value='';$('#locationMsg').textContent='Location added.';render();});
@@ -568,7 +575,7 @@
       if(!('Notification' in window)){btn.disabled=true;btn.textContent='Alerts Unavailable';$('#notifyMsg').textContent='This browser does not support notification alerts.';return;}
       if(Notification.permission==='granted'){
         btn.textContent='Alerts Enabled';
-        $('#notifyMsg').textContent='Alerts are enabled. PantryPilot will notify you when you open the app and something is expired or due within 7 days.';
+        $('#notifyMsg').textContent='Alerts are enabled. Pantrivana will notify you when you open the app and something is expired or due within 7 days.';
       }else if(Notification.permission==='denied'){
         btn.textContent='Alerts Blocked';
         $('#notifyMsg').textContent='Notifications are blocked in browser settings. The in-app Expiration Alerts list still works.';
@@ -586,7 +593,7 @@
       const due=urgent.filter(a=>a.days>=0).length;
       const body=[expired?`${expired} expired`:null,due?`${due} due within 7 days`:null].filter(Boolean).join(' · ');
       try{
-        new Notification('PantryPilot expiration alert',{body:body||'Items need your attention.'});
+        new Notification('Pantrivana expiration alert',{body:body||'Items need your attention.'});
         localStorage.setItem('pantrypilot-last-expiration-notice',dayKey);
       }catch(e){}
     }
@@ -644,7 +651,7 @@ client.auth.onAuthStateChange((event, session) => {
   if (event !== 'PASSWORD_RECOVERY') return;
 
   setTimeout(async () => {
-    const newPassword = prompt('Enter your NEW Pantry Pilot password (at least 8 characters):');
+    const newPassword = prompt('Enter your NEW Pantrivana password (at least 8 characters):');
     if (newPassword === null) return;
 
     if (newPassword.length < 8) {
